@@ -1,6 +1,12 @@
-# mind-spec
+<p align="center">
+  <img src="doc/logo.svg" width="112" alt="思谱 mind-spec" />
+</p>
 
-> 试图让人与 AI 尽量在同一份产品文档上对齐，把人重新放回产品掌控者的位置。
+<h1 align="center">思谱 · mind-spec</h1>
+
+<p align="center">试图让人与 AI 尽量在同一份产品文档上对齐，把人重新放回产品掌控者的位置。</p>
+
+<p align="center"><sub><strong>思</strong>，是产品结构与意图；<strong>谱</strong>，是人与 AI 共写、可追可查的谱系。</sub></p>
 
 本项目的目标、使命与原则见 **[`doc/goal.md`](./doc/goal.md)**。
 

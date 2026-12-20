@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="t d">
+  <title id="t">思谱 mind-spec</title>
+  <desc id="d">树形节点连成一个 M：白点为产品结构，琥珀色根节点代表人，位于结构的中心。</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2F4896"/>
+      <stop offset="1" stop-color="#151D42"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 底板：一张稳定的卡片，代表 spec / 文档 -->
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#tile)"/>
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="29.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5"/>
+
+  <!-- 脑图骨架：节点与连线构成字母 M（Mind） -->
+  <path d="M34 94 L34 38 L64 70 L96 38 L96 94" fill="none" stroke="#F4F6FF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 两端子节点 -->
+  <circle cx="34" cy="38" r="8.5" fill="#F4F6FF"/>
+  <circle cx="96" cy="38" r="8.5" fill="#F4F6FF"/>
+  <circle cx="34" cy="94" r="6.5" fill="#1B2551" stroke="#F4F6FF" stroke-width="4.5"/>
+  <circle cx="96" cy="94" r="6.5" fill="#1B2551" stroke="#F4F6FF" stroke-width="4.5"/>
+
+  <!-- 中心根节点：人始终在结构中心、处于掌控位置 -->
+  <circle cx="64" cy="70" r="11" fill="#FFB454"/>
+</svg>
