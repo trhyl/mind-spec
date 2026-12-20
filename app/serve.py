@@ -2,7 +2,9 @@
 
 写操作全部走 `mindspec.writer`，与 CLI 同一条通道——结构层不会被前端写坏。
 
-    python3 app/serve.py /path/to/repo [--spec DIR] [--port 8791]
+    python3 app/serve.py [repo] [--spec DIR] [--port PORT]
+
+不带参数时接着上次打开的仓库；端口固定 57521，启动时会先关掉占用它的旧进程。
 """
 
 from __future__ import annotations
@@ -278,6 +280,30 @@ class RepoStore:
 
     def __init__(self, path: Path | None = None) -> None:
         self.path = path or STORE
+        # 上次打开的是哪个仓库：下次不带参数启动就接着用它。
+        self.state_path = self.path.parent / "state.json"
+
+    # ---- 上次打开的仓库 ----
+
+    def remember(self, repo: str, spec: str | None) -> None:
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        self.state_path.write_text(
+            json.dumps({"repo": repo, "spec": spec or None}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+
+    def last(self) -> dict | None:
+        try:
+            raw = json.loads(self.state_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+        repo = raw.get("repo") if isinstance(raw, dict) else None
+        if not isinstance(repo, str) or not repo.strip():
+            return None
+        spec = raw.get("spec")
+        return {
+            "repo": repo,
+            "spec": spec if isinstance(spec, str) and spec.strip() else None,
+        }
 
     # ---- 存取 ----
 
@@ -410,6 +436,7 @@ class Api:
         if entry is None:
             raise ValueError("这个仓库不在清单里")
         self.use(entry["repo"], entry["spec"])
+        self.store.remember(entry["repo"], entry["spec"])
         return {"repo": entry["repo"], "spec": entry["spec"]}
 
 
@@ -671,7 +698,7 @@ def bind(port: int, handler) -> ThreadingHTTPServer:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="mind-spec 本地服务")
-    parser.add_argument("repo", help="仓库路径")
+    parser.add_argument("repo", nargs="?", help="仓库路径；省略时用上次打开的仓库")
     parser.add_argument("--spec", help="文档目录，默认为 <repo>/mind-spec")
     parser.add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
@@ -681,10 +708,20 @@ def main() -> int:
         print(f"已关闭占用 {args.port} 端口的进程：{', '.join(map(str, killed))}")
 
     # 清单里存绝对路径：启动参数可能是相对路径或带 ~，前端切换时按绝对路径找回来。
-    repo = str(Path(args.repo).expanduser().resolve())
-    spec = str(Path(args.spec).expanduser().resolve()) if args.spec else None
+    if args.repo:
+        repo = str(Path(args.repo).expanduser().resolve())
+        spec = str(Path(args.spec).expanduser().resolve()) if args.spec else None
+    else:
+        # 不带参数就是「接着上次那个」；从没启动过就看当前目录。
+        last = RepoStore().last()
+        repo = last["repo"] if last else str(Path.cwd())
+        spec = last["spec"] if last else None
+        if args.spec:
+            spec = str(Path(args.spec).expanduser().resolve())
+
     api = Api(repo, spec)
     api.store.ensure(repo, spec)
+    api.store.remember(repo, spec)
 
     payload = api.payload()
     server = bind(args.port, make_handler(api))
