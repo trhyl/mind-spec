@@ -6,61 +6,199 @@
 <title>思谱 mind-spec</title>
 <style>
   :root {
-    --bg: #f4f5f7; --grid: #e6e8ec;
-    --card: #ffffff; --line: #dfe2e8; --text: #1b1d21; --sub: #666b75; --faint: #9aa0ab;
-    --accent: #2f6fde; --ok: #1f8a4c; --warn: #b3731a; --bad: #c23b3b; --idle: #9aa0ab;
-    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 6px 16px rgba(16,24,40,.08);
-    --pop-shadow: 0 8px 28px rgba(16,24,40,.16), 0 2px 6px rgba(16,24,40,.08);
-    --t-product: #6b5bd2; --t-page: #2f6fde; --t-overlay: #1f9d8f; --t-region: #8a8f98;
+    --bg: #f5f6f8; --grid: #d9dde5;
+    --card: #ffffff; --card-2: #f8f9fb; --line: #e3e6ec; --line-2: #eef0f4; --line-strong: #ccd1db;
+    --text: #15171c; --sub: #596070; --faint: #8c93a2;
+    --accent: #3b6cf6; --ok: #16a35a; --warn: #c2790c; --bad: #d6453d; --idle: #a3a9b6;
+    --shadow-sm: 0 1px 2px rgba(16,24,40,.06);
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 10px 24px -8px rgba(16,24,40,.16);
+    --shadow-pop: 0 18px 48px -12px rgba(16,24,40,.30), 0 2px 10px rgba(16,24,40,.08);
+    --t-product: #6b5bd2; --t-page: #3b6cf6; --t-overlay: #0f9d8f; --t-region: #8b909b;
     --t-element: #d9822b; --t-capability: #2e9e5b; --t-event: #d94f8a; --t-constraint: #b04848;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #141518; --grid: #1e2025;
-      --card: #1d1f24; --line: #2d3037; --text: #e9eaee; --sub: #a0a5b0; --faint: #727885;
-      --accent: #6ea0ff; --ok: #4fbf7f; --warn: #e0a854; --bad: #ef7a7a; --idle: #727885;
-      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 16px rgba(0,0,0,.35);
-      --pop-shadow: 0 10px 32px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4);
+      --bg: #121317; --grid: #24272e;
+      --card: #1b1d22; --card-2: #17191e; --line: #2b2e36; --line-2: #24272e; --line-strong: #3b3f49;
+      --text: #e8eaee; --sub: #a2a8b5; --faint: #6f7685;
+      --accent: #6ea0ff; --ok: #4fbf7f; --warn: #e0a854; --bad: #ef7a7a; --idle: #6f7685;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 24px -8px rgba(0,0,0,.55);
+      --shadow-pop: 0 18px 48px -12px rgba(0,0,0,.75), 0 2px 10px rgba(0,0,0,.5);
+      --t-product: #9a8cf0; --t-page: #6ea0ff; --t-overlay: #3cc7b8; --t-region: #9aa0ad;
+      --t-element: #e79a52; --t-capability: #5cc886; --t-event: #ec7aa8; --t-constraint: #d16c6c;
     }
   }
+
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; overflow: hidden; }
+  /* 画布是操作面，不是文档：默认禁止拖选、双击选中与拖拽，编辑区单独放开。 */
+  html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  * { -webkit-user-drag: none; }
+  input, textarea, select, .selectable { -webkit-user-select: text; user-select: text; }
+
   body {
     background: var(--bg); color: var(--text);
-    font: 13px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    display: grid; grid-template-rows: auto 1fr;
+    font: 13px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr);
   }
   button, input, textarea, select { font: inherit; color: inherit; }
 
+  /* ---------- 通用控件 ---------- */
+  input:not([type=checkbox]):not([type=radio]), select, textarea {
+    width: 100%; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card-2); outline: none; transition: border-color .12s, box-shadow .12s, background .12s;
+  }
+  textarea { resize: vertical; line-height: 1.55; }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent); background: var(--card);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  ::placeholder { color: var(--faint); }
+  select { appearance: none; padding-right: 26px; cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, var(--faint) 50%), linear-gradient(135deg, var(--faint) 50%, transparent 50%);
+    background-position: calc(100% - 14px) 55%, calc(100% - 9px) 55%;
+    background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+
+  .btn {
+    height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); cursor: pointer; white-space: nowrap;
+    transition: border-color .12s, background .12s, color .12s;
+  }
+  .btn:hover { border-color: var(--line-strong); background: var(--card-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 88%, #000); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--sub); }
+  .btn.ghost:hover { border-color: transparent; background: var(--card-2); color: var(--text); }
+  .btn.danger { border-color: transparent; background: transparent; color: var(--bad); }
+  .btn.danger:hover { border-color: transparent; background: color-mix(in srgb, var(--bad) 10%, transparent); }
+  .btn.xs { height: 24px; padding: 0 9px; font-size: 12px; border-radius: 6px; }
+  .btn:disabled { opacity: .42; cursor: default; pointer-events: none; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; }
+  .seg .btn { border: 0; border-radius: 0; border-right: 1px solid var(--line); height: 26px; }
+  .seg .btn:last-child { border-right: 0; }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--st, var(--idle)); flex: none; }
+  .st-已核对 { --st: var(--ok); }
+  .st-待核对 { --st: var(--warn); }
+  .st-冲突 { --st: var(--bad); }
+  .st-未绑定 { --st: var(--idle); }
+  .st-全部 { --st: var(--accent); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px;
+    border-radius: 999px; font-size: 11px; color: var(--sub);
+    background: color-mix(in srgb, var(--st, var(--idle)) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--st, var(--idle)) 28%, transparent);
+  }
+  .mono { font-family: var(--mono); }
+
+  /* ---------- 工具栏 ---------- */
   header {
-    display: flex; align-items: center; gap: 12px; padding: 8px 14px;
+    display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; padding: 8px 14px;
     background: var(--card); border-bottom: 1px solid var(--line); z-index: 5;
   }
-  header h1 { font-size: 14px; font-weight: 500; margin: 0; }
-  header .meta { color: var(--sub); font-size: 12px; }
-  .chips { display: flex; gap: 6px; }
-  .chip {
-    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px;
-    border: 1px solid var(--line); border-radius: 999px; background: transparent;
-    font-size: 12px; color: var(--sub); cursor: pointer;
-  }
-  .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .chip .n { opacity: .7; font-variant-numeric: tabular-nums; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--idle); flex: none; }
-  .st-已核对 .dot { background: var(--ok); }
-  .st-待核对 .dot { background: var(--warn); }
-  .st-冲突 .dot { background: var(--bad); }
-  .spacer { margin-left: auto; }
-  header input[type=search] { width: 180px; }
-  .btn {
-    padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px;
-    background: var(--card); cursor: pointer;
-  }
-  .btn:hover { border-color: var(--accent); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.danger { color: var(--bad); }
-  .zoom { color: var(--sub); font-size: 12px; min-width: 42px; text-align: right; }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  header h1 { font-size: 14px; font-weight: 600; margin: 0; }
+  header h1#title { cursor: pointer; }
+  header h1#title:hover { color: var(--accent); }
+  header .meta { color: var(--faint); font-size: 12px; white-space: nowrap; }
 
+  /* ---------- 本地仓库 ---------- */
+  .repo-toggle {
+    flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 6px 0 5px;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--sub);
+    cursor: pointer; transition: border-color .12s, background .12s, color .12s;
+  }
+  .repo-toggle:hover { border-color: var(--line-strong); background: var(--card-2); color: var(--text); }
+  .repo-toggle[aria-expanded=true] { border-color: var(--accent); color: var(--accent); }
+  .repo-toggle img, .repo-toggle .logo-fallback {
+    width: 20px; height: 20px; border-radius: 6px; display: block; flex: none;
+  }
+  .repo-toggle .logo-fallback {
+    color: #fff; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), #7c5cf0);
+  }
+  .repo-toggle .chev { flex: none; transition: transform .14s; }
+  .repo-toggle[aria-expanded=true] .chev { transform: rotate(180deg); }
+
+  .repos {
+    position: fixed; z-index: 40; width: 380px; max-height: min(70vh, 520px);
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop);
+  }
+  .repos[hidden] { display: none; }
+  .repos-head {
+    display: flex; align-items: baseline; gap: 8px; padding: 10px 14px 8px;
+    border-bottom: 1px solid var(--line-2);
+  }
+  .repos-head h3 { margin: 0; font-size: 13px; font-weight: 600; }
+  .repos-head .meta { font-size: 12px; color: var(--faint); }
+  .repos-list { flex: 1; overflow: auto; padding: 4px; }
+  .repos-list .empty { padding: 18px 12px; font-size: 12px; color: var(--faint); text-align: center; }
+  .repo {
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 9px; cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .repo:hover { background: var(--card-2); border-color: var(--line); }
+  .repo.cur {
+    cursor: default; background: color-mix(in srgb, var(--accent) 8%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .repo .txt { flex: 1; min-width: 0; }
+  .repo .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .repo .path {
+    font-family: var(--mono); font-size: 11px; color: var(--faint);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .repo .tag {
+    flex: none; font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 999px;
+    color: var(--sub); border: 1px solid var(--line);
+  }
+  .repo .tag.cur { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+  .repo .tag.nodoc { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+  .repos-foot { border-top: 1px solid var(--line-2); padding: 6px; background: var(--card-2); }
+  .repos-plus {
+    width: 100%; height: 30px; border: 1px dashed var(--line-strong); border-radius: 9px;
+    background: transparent; color: var(--sub); cursor: pointer; font-size: 16px; line-height: 1;
+    transition: border-color .12s, color .12s, background .12s;
+  }
+  .repos-plus:hover {
+    border-color: var(--accent); color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+  }
+  .repos-plus[hidden] { display: none; }
+  .repos-form { display: grid; gap: 8px; padding: 4px 4px 2px; }
+  .repos-form[hidden] { display: none; }
+  .repos-form input { font-family: var(--mono); font-size: 12px; }
+  .repos-form .pick-row { display: flex; align-items: center; gap: 8px; }
+  .repos-form .pick-row input { flex: 1; min-width: 0; }
+  .repos-form .pick-row .btn { flex: none; }
+  .repos-form .acts { display: flex; justify-content: flex-end; gap: 8px; }
+  .repos-form .note { font-size: 11px; color: var(--faint); }
+  .chips { flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); }
+  .chip {
+    flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px;
+    border: 1px solid transparent; border-radius: 999px; background: transparent;
+    font-size: 12px; color: var(--sub); cursor: pointer; transition: background .12s, color .12s;
+  }
+  .chip:hover { color: var(--text); }
+  .chip[aria-pressed=true] {
+    background: var(--card); color: var(--text); border-color: var(--line);
+    box-shadow: var(--shadow-sm); font-weight: 500;
+  }
+  .chip .n { opacity: .6; font-variant-numeric: tabular-nums; }
+  .spacer { margin-left: auto; }
+  .search { position: relative; display: flex; align-items: center; flex: 0 1 auto; min-width: 0; }
+  .search svg { position: absolute; left: 9px; color: var(--faint); pointer-events: none; }
+  .search input[type=search] { width: 180px; min-width: 110px; height: 28px; padding: 0 10px 0 28px; }
+  .zoom {
+    color: var(--sub); font-size: 12px; min-width: 46px; text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 画布 ---------- */
   #stage {
     position: relative; overflow: hidden; cursor: grab;
     background-image: radial-gradient(var(--grid) 1px, transparent 1px);
@@ -69,98 +207,265 @@
   #stage.panning { cursor: grabbing; }
   #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   #edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-  #edges path { fill: none; stroke: var(--line); stroke-width: 1.4; }
+  #edges path { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-linecap: round; }
   #edges path.hot { stroke: var(--accent); stroke-width: 2; }
 
   .card {
-    position: absolute; width: 208px; height: 54px; padding: 8px 10px 8px 14px;
+    position: absolute; width: 216px; height: 58px; padding: 7px 10px 7px 14px;
     background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-    box-shadow: var(--shadow); cursor: pointer; overflow: hidden;
-    display: flex; flex-direction: column; justify-content: center; gap: 1px;
+    box-shadow: var(--shadow-sm); cursor: pointer; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    transition: box-shadow .14s, border-color .14s, transform .14s;
   }
   .card::before {
-    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
     background: var(--type-color, var(--idle));
   }
-  .card:hover { border-color: var(--type-color, var(--accent)); }
-  .card.sel { border-color: var(--type-color, var(--accent)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--type-color) 28%, transparent), var(--shadow); }
+  .card:hover {
+    border-color: color-mix(in srgb, var(--type-color, var(--accent)) 50%, var(--line));
+    box-shadow: var(--shadow); transform: translateY(-1px);
+  }
+  .card.sel {
+    border-color: var(--type-color, var(--accent));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--type-color, var(--accent)) 22%, transparent), var(--shadow);
+  }
   .card.drop { outline: 2px dashed var(--accent); outline-offset: 3px; }
-  .card.dim { opacity: .35; }
-  .card .top { display: flex; align-items: center; gap: 6px; }
-  .card .ico { color: var(--type-color); flex: none; display: flex; }
-  .card .name { font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .card .bot { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--faint); }
-  .card .bot .ty { color: var(--sub); }
-  .card .bot .id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card.dim { opacity: .3; }
+  .card .top { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .card .badge {
+    width: 20px; height: 20px; border-radius: 6px; flex: none; display: grid; place-items: center;
+    color: var(--type-color); background: color-mix(in srgb, var(--type-color) 13%, transparent);
+  }
+  .card .badge .ico { width: 13px; height: 13px; display: flex; }
+  .card .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .card .bot { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--faint); min-width: 0; }
+  .card .bot .ty { color: var(--sub); flex: none; }
+  .card .bot .id {
+    font-family: var(--mono); font-size: 10.5px; flex: 1; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .card .kids {
+    flex: none; font-size: 10px; line-height: 14px; padding: 0 5px; border-radius: 999px;
+    color: var(--sub); background: var(--card-2); border: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
   .card .more {
-    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-    width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line);
-    background: var(--card); color: var(--sub); cursor: pointer; display: none;
-    align-items: center; justify-content: center; font-size: 14px; line-height: 1; padding: 0;
+    position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 7px;
+    border: 1px solid var(--line); background: var(--card); color: var(--sub); cursor: pointer;
+    display: none; align-items: center; justify-content: center; font-size: 15px; line-height: 1; padding: 0;
   }
   .card:hover .more { display: flex; }
   .card .more:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .card .kids {
-    position: absolute; right: 8px; bottom: 6px; font-size: 10px; color: var(--faint);
-  }
 
+  /* ---------- 浮窗（检查器） ---------- */
   .pop {
-    position: fixed; z-index: 20; width: 320px; max-height: 82vh; overflow: auto;
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    box-shadow: var(--pop-shadow); padding: 14px;
+    position: fixed; z-index: 20; width: 404px; max-height: min(86vh, 780px);
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow-pop);
   }
   .pop[hidden] { display: none; }
-  .pop .head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .pop .head .ico { color: var(--type-color); display: flex; }
-  .pop .head .ty { font-size: 12px; color: var(--sub); }
-  .pop .head .x { margin-left: auto; border: 0; background: none; cursor: pointer; color: var(--faint); font-size: 16px; padding: 0 4px; }
-  .pop label { display: block; font-size: 11px; color: var(--sub); margin: 10px 0 3px; }
-  .pop input, .pop textarea, .pop select { width: 100%; }
-  .pop textarea { resize: vertical; min-height: 46px; }
-  .pop .ro { font-size: 12px; color: var(--sub); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
-  .pop .status { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-  .pop .why { font-size: 12px; color: var(--sub); margin: 2px 0 0; }
-  .pop .links { display: flex; flex-wrap: wrap; gap: 4px; }
-  .pop .links button {
-    border: 1px solid var(--line); border-radius: 999px; background: none;
-    padding: 1px 8px; font-size: 12px; cursor: pointer; color: var(--accent);
+  .pop-head {
+    display: flex; align-items: flex-start; gap: 10px; padding: 14px 12px 12px 14px;
+    border-bottom: 1px solid var(--line-2); cursor: move;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--type-color, var(--accent)) 6%, transparent), transparent);
   }
-  .pop .foot { display: flex; gap: 8px; margin-top: 14px; }
-  .pop .foot .spacer { margin-left: auto; }
+  .pop-head .badge {
+    width: 30px; height: 30px; border-radius: 9px; flex: none; display: grid; place-items: center;
+    color: var(--type-color); background: color-mix(in srgb, var(--type-color) 14%, transparent);
+  }
+  .pop-head .titles { flex: 1; min-width: 0; }
+  .pop-head .name {
+    width: calc(100% + 8px); margin: -3px -4px 0; padding: 3px 4px; border: 1px solid transparent;
+    border-radius: 7px; background: transparent; font-size: 15px; font-weight: 600; line-height: 1.35;
+  }
+  .pop .pop-head input.name { border-color: transparent; background: transparent; box-shadow: none; }
+  .pop .pop-head input.name:hover { border-color: var(--line); }
+  .pop .pop-head input.name:focus { border-color: var(--accent); background: var(--card); }
+  .pop-head .sub {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px;
+    font-size: 11px; color: var(--sub);
+  }
+  .pop-head .sub .id { font-family: var(--mono); color: var(--faint); }
+  .pop-head .note { margin-top: 6px; font-size: 12px; color: var(--sub); }
+  .pop .x {
+    flex: none; width: 26px; height: 26px; border-radius: 7px; border: 0; background: transparent;
+    color: var(--faint); cursor: pointer; font-size: 17px; line-height: 1; padding: 0;
+  }
+  .pop .x:hover { background: var(--card-2); color: var(--text); }
+
+  .pop-body { flex: 1; overflow: auto; padding: 4px 14px 14px; }
+  .sec { padding: 12px 0 2px; border-top: 1px solid var(--line-2); }
+  .sec:first-child { border-top: 0; }
+  .sec > h4 {
+    margin: 0 0 9px; font-size: 11px; font-weight: 600; letter-spacing: .08em;
+    color: var(--faint);
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fld { min-width: 0; }
+  .fld + .fld.stack, .grid2 + .fld, .fields + .fld { margin-top: 10px; }
+  .fld.wide { grid-column: 1 / -1; }
+  .fld label, .fld .lab {
+    display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px;
+    font-size: 11px; color: var(--sub);
+  }
+  .fld label .hint, .fld .lab .hint { color: var(--faint); }
+  .fld-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .fld-top label { margin: 0; }
+  .fld-top .spacer { margin-left: auto; }
+  .fld .ro {
+    padding: 6px 9px; border: 1px dashed var(--line); border-radius: 8px; background: var(--card-2);
+    font-family: var(--mono); font-size: 12px; color: var(--sub); word-break: break-all;
+  }
+  .links { display: flex; flex-wrap: wrap; gap: 5px; }
+  .links button {
+    display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--card-2);
+    padding: 2px 9px; font-size: 12px; cursor: pointer; color: var(--accent);
+    transition: border-color .12s, background .12s;
+  }
+  .links button:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .links button .id { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+  .why { font-size: 12px; color: var(--faint); }
+  .kv { display: flex; gap: 10px; padding: 3px 0; font-size: 12px; }
+  .kv .k { flex: none; width: 44px; color: var(--faint); }
+  .kv .v { min-width: 0; color: var(--sub); word-break: break-all; }
+
+  .refs-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .rchip {
+    display: inline-flex; align-items: center; gap: 3px; max-width: 100%;
+    padding: 1px 3px 1px 8px; border-radius: 999px; font-size: 11.5px;
+    border: 1px solid var(--line); background: var(--card-2); color: var(--sub);
+  }
+  .rchip .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rchip.gone { border-color: color-mix(in srgb, var(--bad) 45%, transparent); color: var(--bad); }
+  .rchip button {
+    flex: none; width: 16px; height: 16px; border: 0; border-radius: 50%; background: transparent;
+    color: var(--faint); cursor: pointer; font-size: 12px; line-height: 1; padding: 0;
+  }
+  .rchip button:hover { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+  .refs-chips .empty, .refs-count { font-size: 11px; color: var(--faint); }
+
+  .pop-foot {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    border-top: 1px solid var(--line-2); background: var(--card-2);
+  }
+  .pop-foot .spacer { margin-left: auto; }
+
   .pop .types { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .pop .types button {
-    display: flex; align-items: center; gap: 6px; padding: 7px 8px;
-    border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; text-align: left;
+    display: flex; align-items: center; gap: 7px; padding: 7px 9px;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--card-2);
+    cursor: pointer; text-align: left; transition: border-color .12s, background .12s;
   }
-  .pop .types button[aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-  .pop .types .ico { color: var(--type-color); display: flex; }
+  .pop .types button:hover { border-color: var(--line-strong); }
+  .pop .types button[aria-pressed=true] {
+    border-color: var(--type-color, var(--accent));
+    background: color-mix(in srgb, var(--type-color, var(--accent)) 10%, transparent);
+  }
+  .pop .types .ico { color: var(--type-color); display: flex; flex: none; }
+  .pop .types .raw { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+
+  /* ---------- 文件选择 ---------- */
+  .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; }
+  .modal[hidden] { display: none; }
+  .modal .backdrop { position: absolute; inset: 0; background: rgba(12,14,18,.42); backdrop-filter: blur(2px); }
+  .modal .box {
+    position: relative; width: min(640px, 92vw); height: min(72vh, 640px);
+    display: flex; flex-direction: column; overflow: hidden;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-pop);
+  }
+  .modal-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--line-2); }
+  .modal-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .modal-head .meta { font-size: 12px; color: var(--faint); }
+  .modal-head .x {
+    width: 26px; height: 26px; border-radius: 7px; border: 0; background: transparent;
+    color: var(--faint); cursor: pointer; font-size: 17px; line-height: 1; padding: 0;
+  }
+  .modal-head .x:hover { background: var(--card-2); color: var(--text); }
+  .modal-tools { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line-2); }
+  .modal-tools .search { flex: 1; }
+  .modal-tools .search input[type=search] { width: 100%; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); cursor: pointer; white-space: nowrap; }
+  .toggle input { width: 14px; height: 14px; accent-color: var(--accent); }
+  .modal-list { flex: 1; overflow: auto; padding: 4px 0; }
+  .row {
+    display: flex; align-items: center; gap: 10px; padding: 5px 16px; cursor: pointer;
+    border-left: 2px solid transparent;
+  }
+  .row:hover { background: var(--card-2); }
+  .row.on { background: color-mix(in srgb, var(--accent) 9%, transparent); border-left-color: var(--accent); }
+  .row.added { cursor: default; opacity: .55; }
+  .row .ck {
+    flex: none; width: 15px; height: 15px; border-radius: 5px; border: 1.5px solid var(--line-strong);
+    display: grid; place-items: center; color: transparent; background: var(--card);
+  }
+  .row.on .ck { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .row .p {
+    flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .row .p .dir { color: var(--faint); }
+  .row .tag {
+    flex: none; font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 999px;
+    color: var(--sub); border: 1px solid var(--line);
+  }
+  .row .tag.added { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+  .modal-list .empty, .modal-list .more-rows {
+    padding: 18px 16px; font-size: 12px; color: var(--faint); text-align: center;
+  }
+  .modal-foot {
+    display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+    border-top: 1px solid var(--line-2); background: var(--card-2); font-size: 12px; color: var(--sub);
+  }
+  .modal-foot .spacer { margin-left: auto; }
+
+  /* ---------- 状态条与提示 ---------- */
+  #status {
+    position: fixed; left: 12px; bottom: 12px; z-index: 10; font-size: 12px; color: var(--sub);
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
+    cursor: pointer; box-shadow: var(--shadow-sm);
+  }
+  #status:hover { border-color: var(--line-strong); }
+  #status b { font-weight: 600; color: var(--text); }
 
   #toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40;
-    padding: 8px 14px; border-radius: 8px; background: #1b1d21; color: #fff;
-    box-shadow: var(--pop-shadow); max-width: 70vw;
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 80;
+    padding: 8px 14px; border-radius: 10px; background: #1b1d21; color: #fff;
+    box-shadow: var(--shadow-pop); max-width: 70vw; font-size: 12.5px;
   }
   #toast[hidden] { display: none; }
   #toast.err { background: var(--bad); }
-
-  #status {
-    position: fixed; left: 12px; bottom: 12px; z-index: 10; font-size: 12px; color: var(--sub);
-    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
-    cursor: pointer; box-shadow: var(--shadow);
-  }
-  #status b { font-weight: 500; color: var(--text); }
 </style>
 </head>
 <body>
 <header>
-  <h1 id="title">思谱</h1>
+  <button class="repo-toggle" id="repo-toggle" aria-expanded="false" aria-controls="repos" title="本地仓库">
+    <img src="/logo.svg" alt="" onerror="this.outerHTML='<span class=\'logo-fallback\'><svg width=\'14\' height=\'14\' viewBox=\'0 0 16 16\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'1.6\' stroke-linecap=\'round\' stroke-linejoin=\'round\'><circle cx=\'4\' cy=\'8\' r=\'1.8\'/><circle cx=\'12\' cy=\'4.5\' r=\'1.8\'/><circle cx=\'12\' cy=\'11.5\' r=\'1.8\'/><path d=\'M5.6 7.2l4.8-2M5.6 8.8l4.8 2\'/></svg></span>'">
+    <svg class="chev" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+      stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>
+  </button>
+  <span class="brand">
+    <h1 id="title" title="切换本地仓库">思谱</h1>
+  </span>
   <span class="meta" id="meta"></span>
   <span class="chips" id="chips"></span>
   <span class="spacer"></span>
-  <input type="search" id="q" placeholder="搜名称 / id / 描述 / refs">
-  <button class="btn" id="expand">展开全部</button>
-  <button class="btn" id="fold">折叠到页面</button>
-  <button class="btn" id="fit">适应窗口</button>
+  <span class="seg">
+    <button class="btn ghost" id="undo" disabled>撤销</button>
+    <button class="btn ghost" id="redo" disabled>重做</button>
+  </span>
+  <span class="search">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
+      stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+    <input type="search" id="q" placeholder="搜名称 / id / 描述 / refs">
+  </span>
+  <span class="seg">
+    <button class="btn ghost" id="expand">展开全部</button>
+    <button class="btn ghost" id="fold">折叠到页面</button>
+    <button class="btn ghost" id="fit">适应窗口</button>
+  </span>
   <span class="zoom" id="zoom">100%</span>
 </header>
 <div id="stage">
@@ -171,6 +476,54 @@
 </div>
 <div class="pop" id="pop" hidden></div>
 <div class="pop" id="addpop" hidden></div>
+<div class="repos" id="repos" hidden>
+  <div class="repos-head"><h3>本地仓库</h3><span class="meta" id="repos-meta"></span></div>
+  <div class="repos-list" id="repos-list"></div>
+  <div class="repos-foot">
+    <button class="repos-plus" id="repos-plus" title="添加本地仓库">+</button>
+    <div class="repos-form" id="repos-form" hidden>
+      <div class="fld"><label>仓库路径</label>
+        <div class="pick-row">
+          <input id="repo-path" spellcheck="false" placeholder="例如 ~/Documents/LV/hi_transfer">
+          <button class="btn" id="repo-pick" title="用 Finder 选一个文件夹">选择…</button>
+        </div>
+      </div>
+      <div class="fld"><label>文档目录<span class="hint">可选，默认仓库内的 mind-spec</span></label>
+        <input id="repo-spec" spellcheck="false" placeholder="留空则用 <仓库>/mind-spec"></div>
+      <div class="note">只记录路径，不会往这个仓库里写任何东西。</div>
+      <div class="acts">
+        <button class="btn xs" data-repo-cancel>取消</button>
+        <button class="btn xs primary" data-repo-add>添加并关联</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="picker" hidden>
+  <div class="backdrop" data-close-picker></div>
+  <div class="box">
+    <div class="modal-head">
+      <h3>选择文件</h3>
+      <span class="meta" id="picker-meta"></span>
+      <span class="spacer"></span>
+      <button class="x" data-close-picker title="关闭">×</button>
+    </div>
+    <div class="modal-tools">
+      <span class="search">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
+          stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+        <input type="search" id="picker-q" placeholder="搜索路径，多个关键词用空格分隔">
+      </span>
+      <label class="toggle" id="picker-scope-wrap"><input type="checkbox" id="picker-scope" checked> 只看 scope 范围</label>
+    </div>
+    <div class="modal-list" id="picker-list"></div>
+    <div class="modal-foot">
+      <span id="picker-count">已选 0 个</span>
+      <span class="spacer"></span>
+      <button class="btn" data-close-picker>取消</button>
+      <button class="btn primary" id="picker-ok">添加所选</button>
+    </div>
+  </div>
+</div>
 <div id="status"></div>
 <div id="toast" hidden></div>
 
@@ -187,11 +540,17 @@ const ICONS = {
   event: '<path d="M9 2L4 9h3.5L7 14l5-7H8.5z"/>',
   constraint: '<path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z"/>',
 };
+/* 字段名是文档里的原文，这里只给人一个中文注脚，不改写语义。 */
+const FIELD_HINTS = {
+  kind: "形态", route: "如何到达", layout: "布局", trigger: "触发条件", effect: "效果",
+  stack: "技术栈", scope: "代码范围", refs: "关联代码", verified: "核对基准", verified_by: "核对人",
+};
 const icon = t => `<svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none"
   stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${ICONS[t] || ICONS.region}</svg>`;
 const typeColor = t => `var(--t-${t}, var(--idle))`;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fieldLabel = k => `<label>${esc(k)}${FIELD_HINTS[k] ? `<span class="hint">${FIELD_HINTS[k]}</span>` : ""}</label>`;
 
 let doc = null, flat = [], byId = new Map(), parentOf = new Map();
 let collapsed = new Set(), selected = null, filter = "全部", query = "";
@@ -255,11 +614,11 @@ function render() {
     const kids = n.children.length;
     return `<div class="card${n.id === selected ? " sel" : ""}${dim} st-${n.status}" data-id="${esc(n.id)}"
       style="left:${e.x}px;top:${e.y}px;--type-color:${typeColor(n.type)}">
-      <div class="top">${icon(n.type)}<span class="name">${esc(n.name)}</span></div>
-      <div class="bot"><span class="ty">${esc(doc.types[n.type]?.label || n.type)}</span>
-        <span class="dot" title="${esc(n.status)}"></span>
-        <span class="id">#${esc(n.id)}</span></div>
-      ${kids ? `<span class="kids">${kids}</span>` : ""}
+      <div class="top"><span class="badge">${icon(n.type)}</span><span class="name">${esc(n.name)}</span></div>
+      <div class="bot"><span class="dot" title="${esc(n.status)}"></span>
+        <span class="ty">${esc(doc.types[n.type]?.label || n.type)}</span>
+        <span class="id">#${esc(n.id)}</span>
+        ${kids ? `<span class="kids" title="${kids} 个子节点">${kids}</span>` : ""}</div>
       <button class="more" data-add="${esc(n.id)}" title="在这个节点下新增">+</button>
     </div>`;
   }).join("");
@@ -274,6 +633,7 @@ function render() {
   $("edges").innerHTML = paths;
   applyView();
   renderChips();
+  renderHistory();
 }
 
 function applyView() {
@@ -298,6 +658,39 @@ function renderChips() {
   $("status").innerHTML = bits.join(" · ");
 }
 
+/* ---------- 撤销 / 重做 ---------- */
+function renderHistory() {
+  const h = doc.history || {};
+  const label = e => (e ? `${e.action || ""}${e.id ? " #" + e.id : ""}${e.at ? `（${e.at}）` : ""}` : "");
+  const u = $("undo"), r = $("redo");
+  u.disabled = !h.undo; r.disabled = !h.redo;
+  u.title = h.undo ? `撤销：${label(h.next_undo)}　⌘/Ctrl+Z` : "没有可撤销的操作";
+  r.title = h.redo ? `重做：${label(h.next_redo)}　⌘/Ctrl+Shift+Z` : "没有可重做的操作";
+}
+
+function stepHistory(kind, force) {
+  return fetch(`/api/${kind}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(force ? { force: true } : {}),
+  })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => {
+      if (!ok) {
+        // 文档在别处被改过：回滚会盖掉那些改动，先问一句。
+        if (d.conflict && !force && confirm(`${d.error}\n\n仍要继续吗？`)) return stepHistory(kind, true);
+        toast(d.error || "操作失败", true);
+        return;
+      }
+      doc = d; reindex();
+      // 浮窗里的内容是那一步之前的，撤销后一律先收起来。
+      selected = null; $("pop").hidden = true; $("addpop").hidden = true; $("picker").hidden = true;
+      render();
+      const r = d.result || {};
+      toast(`${kind === "undo" ? "已撤销" : "已重做"}：${r.action || ""}${r.id ? " #" + r.id : ""}`);
+    })
+    .catch(e => toast(String(e), true));
+}
+
 /* ---------- 浮窗 ---------- */
 function placePop(el, x, y) {
   el.hidden = false;
@@ -315,66 +708,124 @@ function fieldInputs(n) {
   const editable = [...own, "refs"];
   return editable.map(k => {
     const v = n.fields[k] || "";
-    const long = k === "refs" || k === "scope" || k === "stack";
-    return `<label>${k}</label>${long
-      ? `<textarea data-f="${k}">${esc(v)}</textarea>`
-      : `<input data-f="${k}" value="${esc(v)}">`}`;
+    if (k === "refs") {
+      return `<div class="fld wide">
+        <div class="fld-top">${fieldLabel(k)}
+          <span class="spacer"></span>
+          <span class="refs-count" data-refs-count></span>
+          <button class="btn xs" data-pick-files>选择文件…</button>
+        </div>
+        <textarea data-f="refs" rows="3" spellcheck="false"
+          placeholder="逗号分隔的仓库相对路径，例如 entry/src/main/ets/pages/Index.ets">${esc(v)}</textarea>
+        <div class="refs-chips" data-chips></div>
+      </div>`;
+    }
+    const long = k === "scope" || k === "stack";
+    return `<div class="fld">${fieldLabel(k)}${long
+      ? `<textarea data-f="${k}" rows="2" spellcheck="false">${esc(v)}</textarea>`
+      : `<input data-f="${k}" spellcheck="false" value="${esc(v)}">`}</div>`;
   }).join("");
 }
 
 function openPop(id, x, y) {
   const n = byId.get(id); if (!n) return;
-  selected = id; $("addpop").hidden = true; render();
+  selected = id; $("addpop").hidden = true; $("picker").hidden = true; render();
   const parents = flat.filter(m => m.id !== id && !isDescendant(m.id, id));
   const out = (n.links || []).map(t => byId.get(t)).filter(Boolean);
   const back = doc.backlinks[id] || [];
   const ro = ["verified", "verified_by"].filter(k => n.fields[k])
-    .map(k => `<label>${k}（工具写入）</label><div class="ro">${esc(n.fields[k])}</div>`).join("");
+    .map(k => `<div class="fld wide">${fieldLabel(k)}<div class="ro selectable">${esc(n.fields[k])}</div></div>`).join("");
+  const linkBtn = t => `<button data-goto="${esc(t.id)}">${esc(t.name)}<span class="id">#${esc(t.id)}</span></button>`;
   $("pop").style.setProperty("--type-color", typeColor(n.type));
   $("pop").innerHTML = `
-    <div class="head">${icon(n.type)}<span class="ty">${esc(doc.types[n.type]?.label || n.type)}</span>
-      <span class="status st-${n.status}" style="margin-left:6px"><span class="dot"></span>${n.status}</span>
-      <button class="x" data-close>×</button></div>
-    <label>名称</label><input data-k="name" value="${esc(n.name)}">
-    <label>id</label><div class="ro">#${esc(n.id)}</div>
-    <label>状态原因</label><div class="why">${esc(n.reason)}</div>
-    <label>类型</label><select data-k="type">${Object.keys(doc.types).map(t =>
-      `<option value="${t}" ${t === n.type ? "selected" : ""}>${esc(doc.types[t].label)}（${t}）</option>`).join("")}</select>
-    <label>描述</label><textarea data-k="desc">${esc(n.desc || "")}</textarea>
-    ${fieldInputs(n)}${ro}
-    <label>父节点（位置）</label><select data-k="parent">${parents.map(m =>
-      `<option value="${esc(m.id)}" ${m.id === parentOf.get(id) ? "selected" : ""}>${esc(m.name)} · #${esc(m.id)}</option>`).join("")}</select>
-    <label>引用了</label>${out.length
-      ? `<div class="links">${out.map(t => `<button data-goto="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>`
-      : `<div class="why">没有引用其他节点</div>`}
-    <label>被引用</label>${back.length
-      ? `<div class="links">${back.map(t => `<button data-goto="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>`
-      : `<div class="why">没有被任何节点引用</div>`}
-    <label>位置</label><div class="ro">${esc(n.file)}:${n.line}</div>
-    <div class="foot"><button class="btn danger" data-del>删除</button>
-      <span class="spacer"></span><button class="btn" data-close>关闭</button>
-      <button class="btn primary" data-save>保存</button></div>`;
+    <div class="pop-head">
+      <span class="badge">${icon(n.type)}</span>
+      <div class="titles">
+        <input class="name" data-k="name" spellcheck="false" value="${esc(n.name)}">
+        <div class="sub">
+          <span class="id selectable">#${esc(n.id)}</span>
+          <span>${esc(doc.types[n.type]?.label || n.type)}</span>
+          <span class="pill st-${n.status}"><span class="dot"></span>${n.status}</span>
+        </div>
+        ${n.reason ? `<div class="note">${esc(n.reason)}</div>` : ""}
+      </div>
+      <button class="x" data-close title="关闭（Esc）">×</button>
+    </div>
+    <div class="pop-body">
+      <section class="sec">
+        <h4>基本信息</h4>
+        <div class="grid2">
+          <div class="fld"><label>类型</label><select data-k="type">${Object.keys(doc.types).map(t =>
+            `<option value="${t}" ${t === n.type ? "selected" : ""}>${esc(doc.types[t].label)}（${t}）</option>`).join("")}</select></div>
+          <div class="fld"><label>父节点</label><select data-k="parent">${parents.map(m =>
+            `<option value="${esc(m.id)}" ${m.id === parentOf.get(id) ? "selected" : ""}>${esc(m.name)} · #${esc(m.id)}</option>`).join("")}</select></div>
+        </div>
+        <div class="fld stack"><label>描述</label>
+          <textarea data-k="desc" rows="3" placeholder="这个节点做什么、边界在哪">${esc(n.desc || "")}</textarea></div>
+      </section>
+      <section class="sec">
+        <h4>字段</h4>
+        <div class="fields">${fieldInputs(n)}</div>
+        ${ro ? `<div class="fields" style="margin-top:10px">${ro}</div>` : ""}
+      </section>
+      <section class="sec">
+        <h4>关系</h4>
+        <div class="fld"><label>引用了</label>${out.length
+          ? `<div class="links">${out.map(linkBtn).join("")}</div>`
+          : `<div class="why">没有引用其他节点</div>`}</div>
+        <div class="fld stack"><label>被引用</label>${back.length
+          ? `<div class="links">${back.map(linkBtn).join("")}</div>`
+          : `<div class="why">没有被任何节点引用</div>`}</div>
+      </section>
+      <section class="sec">
+        <h4>位置</h4>
+        <div class="kv"><span class="k">文件</span><span class="v mono selectable">${esc(n.file)}:${n.line}</span></div>
+      </section>
+    </div>
+    <div class="pop-foot">
+      <button class="btn danger" data-del>删除</button>
+      <span class="spacer"></span>
+      <button class="btn" data-close>取消</button>
+      <button class="btn primary" data-save>保存</button>
+    </div>`;
   placePop($("pop"), x, y);
+  renderRefsChips();
 }
 function isDescendant(id, ancestor) {
   let cur = id;
   while (cur) { if (cur === ancestor) return true; cur = parentOf.get(cur); }
   return false;
 }
-function closePop() { $("pop").hidden = true; $("addpop").hidden = true; selected = null; render(); }
+function closePop() { $("pop").hidden = true; $("addpop").hidden = true; $("picker").hidden = true; selected = null; render(); }
 
 function openAdd(parentId, x, y) {
   const p = byId.get(parentId); if (!p) return;
+  $("picker").hidden = true;
   const allowed = (doc.types[p.type]?.children || []).filter(t => doc.types[t]);
   let pick = allowed[0];
   const draw = () => {
+    $("addpop").style.setProperty("--type-color", typeColor(pick));
     $("addpop").innerHTML = `
-      <div class="head"><span class="ty">在「${esc(p.name)}」下新增</span><button class="x" data-close>×</button></div>
-      <label>类型</label><div class="types">${allowed.map(t => `
-        <button data-pick="${t}" aria-pressed="${t === pick}" style="--type-color:${typeColor(t)}">
-          ${icon(t)}<span>${esc(doc.types[t].label)}</span></button>`).join("")}</div>
-      <label>名称</label><input data-k="name" placeholder="例如：设置页 · 主题色" autofocus>
-      <div class="foot"><span class="spacer"></span><button class="btn" data-close>取消</button>
+      <div class="pop-head">
+        <span class="badge">${icon(pick)}</span>
+        <div class="titles">
+          <div class="name" style="font-size:14px">在「${esc(p.name)}」下新增</div>
+          <div class="sub"><span class="id">#${esc(p.id)}</span><span>${esc(doc.types[p.type]?.label || p.type)}</span></div>
+        </div>
+        <button class="x" data-close title="关闭（Esc）">×</button>
+      </div>
+      <div class="pop-body">
+        <section class="sec">
+          <h4>类型</h4>
+          <div class="types">${allowed.map(t => `
+            <button data-pick="${t}" aria-pressed="${t === pick}" style="--type-color:${typeColor(t)}">
+              ${icon(t)}<span>${esc(doc.types[t].label)}</span><span class="raw">${t}</span></button>`).join("")}</div>
+          <div class="fld stack"><label>名称</label>
+            <input data-k="name" spellcheck="false" placeholder="例如：设置页 · 主题色"></div>
+        </section>
+      </div>
+      <div class="pop-foot"><span class="spacer"></span>
+        <button class="btn" data-close>取消</button>
         <button class="btn primary" data-create>创建</button></div>`;
   };
   draw();
@@ -460,7 +911,216 @@ function home() {
   applyView();
 }
 
+/* ---------- refs：已选文件 ---------- */
+let filesCache = null, filesSet = null;
+const pickerState = { sel: new Set(), q: "" };
+
+function refsList() {
+  const ta = $("pop").querySelector('[data-f="refs"]');
+  return ta ? ta.value.split(",").map(s => s.trim()).filter(Boolean) : [];
+}
+function renderRefsChips() {
+  const pop = $("pop"), box = pop.querySelector("[data-chips]");
+  if (!box) return;
+  const parts = refsList();
+  box.innerHTML = parts.length ? parts.map((p, i) => {
+    const gone = filesSet && !filesSet.has(p);
+    return `<span class="rchip${gone ? " gone" : ""}" title="${esc(p)}${gone ? "（仓库里找不到这个文件）" : ""}">
+      <span class="t">${esc(p.split("/").pop())}</span><button data-unref="${i}" title="移除">×</button></span>`;
+  }).join("") : `<span class="empty">还没有关联文件</span>`;
+  const cnt = pop.querySelector("[data-refs-count]");
+  if (cnt) cnt.textContent = parts.length ? `${parts.length} 个文件` : "";
+}
+function loadFiles() {
+  if (filesCache) return Promise.resolve(filesCache);
+  return fetch("/api/files").then(r => r.json()).then(d => {
+    filesCache = d; filesSet = new Set(d.files || []);
+    return d;
+  });
+}
+
+/* ---------- 文件选择弹窗 ---------- */
+function openPicker() {
+  if (!$("pop").querySelector('[data-f="refs"]')) return;
+  pickerState.sel = new Set(); pickerState.q = "";
+  $("picker-q").value = "";
+  $("picker-count").textContent = "已选 0 个";
+  $("picker-list").innerHTML = `<div class="empty">正在读取仓库文件…</div>`;
+  $("picker").hidden = false;
+  loadFiles().then(d => {
+    const scopes = d.scopes || [];
+    $("picker-scope-wrap").hidden = !scopes.length;
+    $("picker-scope").checked = !!scopes.length;
+    $("picker-meta").textContent = `${(d.files || []).length} 个文件${d.truncated ? "（已截断）" : ""}`;
+    renderPicker();
+    $("picker-q").focus();
+  }).catch(e => {
+    $("picker-list").innerHTML = `<div class="empty">读取失败：${esc(String(e))}</div>`;
+  });
+}
+function closePicker() { $("picker").hidden = true; }
+
+function renderPicker() {
+  const d = filesCache; if (!d) return;
+  const terms = pickerState.q.split(/\s+/).filter(Boolean);
+  const scopes = d.scopes || [];
+  const scopeOn = $("picker-scope").checked && scopes.length > 0;
+  const current = new Set(refsList());
+  const hits = (d.files || []).filter(p => {
+    if (scopeOn && !scopes.some(s => p.startsWith(s))) return false;
+    return terms.every(t => p.toLowerCase().includes(t));
+  });
+  const LIMIT = 400, shown = hits.slice(0, LIMIT);
+  $("picker-list").innerHTML = shown.length ? shown.map(p => {
+    const i = p.lastIndexOf("/");
+    const dir = i < 0 ? "" : p.slice(0, i + 1), fn = i < 0 ? p : p.slice(i + 1);
+    const used = (d.used || {})[p] || 0;
+    const added = current.has(p), on = pickerState.sel.has(p);
+    return `<div class="row${on ? " on" : ""}${added ? " added" : ""}" data-path="${esc(p)}">
+      <span class="ck"><svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5l2.4 2.4L9.5 3.8"/></svg></span>
+      <span class="p" title="${esc(p)}"><span class="dir">${esc(dir)}</span>${esc(fn)}</span>
+      ${added ? `<span class="tag added">已在 refs</span>` : used ? `<span class="tag">被 ${used} 个节点引用</span>` : ""}
+    </div>`;
+  }).join("") + (hits.length > shown.length
+    ? `<div class="more-rows">还有 ${hits.length - shown.length} 个未显示，继续输入关键词缩小范围</div>` : "")
+    : `<div class="empty">没有匹配的文件</div>`;
+  $("picker-count").textContent = `已选 ${pickerState.sel.size} 个`;
+}
+function confirmPicker() {
+  const ta = $("pop").querySelector('[data-f="refs"]');
+  if (!ta) return closePicker();
+  const cur = refsList();
+  const add = [...pickerState.sel].filter(p => !cur.includes(p));
+  closePicker();
+  if (!add.length) { toast("没有新增的文件"); return; }
+  ta.value = [...cur, ...add].join(",");
+  renderRefsChips();
+  toast(`已添加 ${add.length} 个文件，记得保存`);
+}
+
+$("picker").addEventListener("click", e => {
+  if (e.target.closest("[data-close-picker]")) return closePicker();
+  if (e.target.closest("#picker-ok")) return confirmPicker();
+  const row = e.target.closest(".row");
+  if (!row || row.classList.contains("added")) return;
+  const p = row.dataset.path;
+  if (pickerState.sel.has(p)) pickerState.sel.delete(p); else pickerState.sel.add(p);
+  row.classList.toggle("on", pickerState.sel.has(p));
+  $("picker-count").textContent = `已选 ${pickerState.sel.size} 个`;
+});
+$("picker-q").addEventListener("input", e => { pickerState.q = e.target.value.trim().toLowerCase(); renderPicker(); });
+$("picker-scope").addEventListener("change", renderPicker);
+$("picker-q").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); confirmPicker(); }
+});
+
+/* ---------- 本地仓库 ---------- */
+let reposCache = null;
+
+function setReposOpen(open) {
+  const el = $("repos");
+  if (!open) { el.hidden = true; $("repo-toggle").setAttribute("aria-expanded", "false"); return; }
+  el.hidden = false;
+  $("repo-toggle").setAttribute("aria-expanded", "true");
+  const r = $("repo-toggle").getBoundingClientRect();
+  el.style.left = Math.max(8, r.left) + "px";
+  el.style.top = (r.bottom + 6) + "px";
+  loadRepos();
+}
+function loadRepos() {
+  $("repos-meta").textContent = "";
+  $("repos-list").innerHTML = `<div class="empty">正在读取仓库清单…</div>`;
+  fetch("/api/repos")
+    .then(r => r.json())
+    .then(d => { reposCache = d; renderRepos(); })
+    .catch(e => { $("repos-list").innerHTML = `<div class="empty">读取失败：${esc(String(e))}</div>`; });
+}
+function renderRepos() {
+  const d = reposCache; if (!d) return;
+  const items = d.repos || [];
+  $("repos-meta").textContent = items.length ? `${items.length} 个已关联` : "";
+  $("repos-list").innerHTML = items.length ? items.map(it => `
+    <div class="repo${it.current ? " cur" : ""}" data-repo="${esc(it.repo)}" data-spec="${esc(it.spec || "")}"
+      title="${esc(it.repo)}${it.current ? "（当前）" : "　点击切换"}">
+      <div class="txt"><div class="nm">${esc(it.name)}</div><div class="path">${esc(it.repo)}</div></div>
+      ${it.current ? `<span class="tag cur">当前</span>` : ""}
+      ${it.doc ? "" : `<span class="tag nodoc" title="这个仓库里还没有 mind-spec 文档">无文档</span>`}
+    </div>`).join("") : `<div class="empty">还没有关联任何本地仓库，点下面的加号添加</div>`;
+}
+function showRepoForm(show) {
+  $("repos-form").hidden = !show;
+  $("repos-plus").hidden = show;
+  if (show) $("repo-path").focus();
+}
+function addRepo() {
+  const repo = $("repo-path").value.trim(), spec = $("repo-spec").value.trim();
+  if (!repo) { toast("先填仓库路径", true); return; }
+  fetch("/api/repos/add", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ repo, spec: spec || null }),
+  })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => {
+      if (!ok) { toast(d.error || "添加失败", true); return; }
+      reposCache = d; renderRepos();
+      $("repo-path").value = ""; $("repo-spec").value = "";
+      showRepoForm(false);
+      toast("已关联，点一下就能切换");
+    })
+    .catch(e => toast(String(e), true));
+}
+function pickFolder() {
+  // Finder 的选择框是阻塞的：等它回来之前，别让人重复点。
+  const btn = $("repo-pick"); btn.disabled = true;
+  fetch("/api/repos/pick", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+  })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => {
+      btn.disabled = false;
+      if (!ok) { toast(d.error || "调不起 Finder，直接填路径吧", true); return; }
+      const path = d.result?.path;
+      if (!path) return; // 用户点了取消
+      $("repo-path").value = path;
+      toast("已选好路径，点「添加并关联」");
+    })
+    .catch(e => { btn.disabled = false; toast(String(e), true); });
+}
+function switchRepo(repo, spec) {
+  fetch("/api/repos/switch", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ repo, spec: spec || null }),
+  })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => {
+      if (!ok) { toast(d.error || "切换失败", true); return; }
+      location.reload(); // 服务已换绑到目标仓库，整页按新数据重新加载
+    })
+    .catch(e => toast(String(e), true));
+}
+
 /* ---------- 交互 ---------- */
+$("repo-toggle").addEventListener("click", () => setReposOpen($("repos").hidden));
+$("title").addEventListener("click", () => setReposOpen(true));
+$("repos-plus").addEventListener("click", () => showRepoForm(true));
+$("repo-pick").addEventListener("click", pickFolder);
+$("repos").addEventListener("click", e => {
+  if (e.target.closest("[data-repo-cancel]")) return showRepoForm(false);
+  if (e.target.closest("[data-repo-add]")) return addRepo();
+  const row = e.target.closest(".repo");
+  if (!row || row.classList.contains("cur")) return;
+  switchRepo(row.dataset.repo, row.dataset.spec);
+});
+$("repos-form").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); addRepo(); }
+});
+/* 面板之外点一下就收起——它是浮层，不该一直挡着画布。 */
+addEventListener("mousedown", e => {
+  if ($("repos").hidden) return;
+  if (e.target.closest("#repos, #repo-toggle, #title")) return;
+  setReposOpen(false);
+});
 $("cards").addEventListener("click", e => {
   const add = e.target.closest("[data-add]");
   if (add) { openAdd(add.dataset.add, e.clientX, e.clientY); return; }
@@ -469,13 +1129,26 @@ $("cards").addEventListener("click", e => {
 });
 $("pop").addEventListener("click", e => {
   if (e.target.closest("[data-close]")) return closePop();
+  if (e.target.closest("[data-pick-files]")) return openPicker();
+  const un = e.target.closest("[data-unref]");
+  if (un) {
+    const ta = $("pop").querySelector('[data-f="refs"]');
+    const parts = refsList();
+    parts.splice(Number(un.dataset.unref), 1);
+    ta.value = parts.join(",");
+    renderRefsChips();
+    return;
+  }
   const g = e.target.closest("[data-goto]");
   if (g) { closePop(); focusNode(g.dataset.goto); return; }
   if (e.target.closest("[data-save]")) return savePop();
   if (e.target.closest("[data-del]")) {
     if (!confirm(`删除 #${selected} 及其子树？`)) return;
-    write("/api/remove", { id: selected }, () => { closePop(); toast("已删除"); });
+    write("/api/remove", { id: selected }, () => { closePop(); toast("已删除 · ⌘/Ctrl+Z 可撤销"); });
   }
+});
+$("pop").addEventListener("input", e => {
+  if (e.target.dataset.f === "refs") renderRefsChips();
 });
 $("chips").addEventListener("click", e => {
   const b = e.target.closest("[data-status]"); if (!b) return;
@@ -485,11 +1158,51 @@ $("q").addEventListener("input", e => { query = e.target.value.trim().toLowerCas
 $("expand").addEventListener("click", () => { collapsed = new Set(); render(); home(); });
 $("fold").addEventListener("click", () => { foldToPages(); render(); home(); });
 $("fit").addEventListener("click", fit);
+$("undo").addEventListener("click", () => stepHistory("undo"));
+$("redo").addEventListener("click", () => stepHistory("redo"));
 $("status").addEventListener("click", () => {
   const items = [...doc.errors.map(i => ["错误", i]), ...doc.warnings.map(i => ["提示", i])];
   toast(items.length ? items.slice(0, 4).map(([k, i]) => `${k} ${i.file}:${i.line} ${i.message}`).join(" ｜ ") : "零错误，零提示");
 });
-addEventListener("keydown", e => { if (e.key === "Escape") closePop(); });
+addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    if (!$("repos").hidden) { setReposOpen(false); return; }
+    if (!$("picker").hidden) { closePicker(); return; }
+    closePop();
+    return;
+  }
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k !== "z" && k !== "y") return;
+  // 输入框里的 ⌘Z 留给原生文本撤销，别抢。
+  if (e.target.closest?.("input, textarea")) return;
+  e.preventDefault();
+  stepHistory(k === "y" || e.shiftKey ? "redo" : "undo");
+});
+/* 画布上的一切都不是文档：连拖带选都不该有。 */
+addEventListener("dragstart", e => e.preventDefault());
+addEventListener("selectstart", e => {
+  if (!e.target.closest("input, textarea, select, .selectable")) e.preventDefault();
+});
+
+/* 浮窗可以拖着走，免得挡住要看的东西 */
+function makeDraggable(el) {
+  el.addEventListener("mousedown", e => {
+    if (!e.target.closest(".pop-head")) return;
+    if (e.target.closest("input, textarea, select, button, label")) return;
+    const r = el.getBoundingClientRect();
+    const ox = e.clientX - r.left, oy = e.clientY - r.top;
+    const move = ev => {
+      const w = el.offsetWidth, h = el.offsetHeight;
+      el.style.left = Math.min(innerWidth - w - 6, Math.max(6, ev.clientX - ox)) + "px";
+      el.style.top = Math.min(innerHeight - h - 6, Math.max(6, ev.clientY - oy)) + "px";
+    };
+    const up = () => { removeEventListener("mousemove", move); removeEventListener("mouseup", up); };
+    addEventListener("mousemove", move); addEventListener("mouseup", up);
+    e.preventDefault();
+  });
+}
+makeDraggable($("pop")); makeDraggable($("addpop"));
 
 const stage = $("stage");
 const drag = { moved: false };
