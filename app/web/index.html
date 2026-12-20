@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>思谱 mind-spec</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --grid: #e6e8ec;
+    --card: #ffffff; --line: #dfe2e8; --text: #1b1d21; --sub: #666b75; --faint: #9aa0ab;
+    --accent: #2f6fde; --ok: #1f8a4c; --warn: #b3731a; --bad: #c23b3b; --idle: #9aa0ab;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 6px 16px rgba(16,24,40,.08);
+    --pop-shadow: 0 8px 28px rgba(16,24,40,.16), 0 2px 6px rgba(16,24,40,.08);
+    --t-product: #6b5bd2; --t-page: #2f6fde; --t-overlay: #1f9d8f; --t-region: #8a8f98;
+    --t-element: #d9822b; --t-capability: #2e9e5b; --t-event: #d94f8a; --t-constraint: #b04848;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141518; --grid: #1e2025;
+      --card: #1d1f24; --line: #2d3037; --text: #e9eaee; --sub: #a0a5b0; --faint: #727885;
+      --accent: #6ea0ff; --ok: #4fbf7f; --warn: #e0a854; --bad: #ef7a7a; --idle: #727885;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 16px rgba(0,0,0,.35);
+      --pop-shadow: 0 10px 32px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 13px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: grid; grid-template-rows: auto 1fr;
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+
+  header {
+    display: flex; align-items: center; gap: 12px; padding: 8px 14px;
+    background: var(--card); border-bottom: 1px solid var(--line); z-index: 5;
+  }
+  header h1 { font-size: 14px; font-weight: 500; margin: 0; }
+  header .meta { color: var(--sub); font-size: 12px; }
+  .chips { display: flex; gap: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px;
+    border: 1px solid var(--line); border-radius: 999px; background: transparent;
+    font-size: 12px; color: var(--sub); cursor: pointer;
+  }
+  .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: .7; font-variant-numeric: tabular-nums; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--idle); flex: none; }
+  .st-已核对 .dot { background: var(--ok); }
+  .st-待核对 .dot { background: var(--warn); }
+  .st-冲突 .dot { background: var(--bad); }
+  .spacer { margin-left: auto; }
+  header input[type=search] { width: 180px; }
+  .btn {
+    padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--card); cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.danger { color: var(--bad); }
+  .zoom { color: var(--sub); font-size: 12px; min-width: 42px; text-align: right; }
+
+  #stage {
+    position: relative; overflow: hidden; cursor: grab;
+    background-image: radial-gradient(var(--grid) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  #stage.panning { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  #edges path { fill: none; stroke: var(--line); stroke-width: 1.4; }
+  #edges path.hot { stroke: var(--accent); stroke-width: 2; }
+
+  .card {
+    position: absolute; width: 208px; height: 54px; padding: 8px 10px 8px 14px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: var(--shadow); cursor: pointer; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  }
+  .card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+    background: var(--type-color, var(--idle));
+  }
+  .card:hover { border-color: var(--type-color, var(--accent)); }
+  .card.sel { border-color: var(--type-color, var(--accent)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--type-color) 28%, transparent), var(--shadow); }
+  .card.drop { outline: 2px dashed var(--accent); outline-offset: 3px; }
+  .card.dim { opacity: .35; }
+  .card .top { display: flex; align-items: center; gap: 6px; }
+  .card .ico { color: var(--type-color); flex: none; display: flex; }
+  .card .name { font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .bot { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--faint); }
+  .card .bot .ty { color: var(--sub); }
+  .card .bot .id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .more {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--card); color: var(--sub); cursor: pointer; display: none;
+    align-items: center; justify-content: center; font-size: 14px; line-height: 1; padding: 0;
+  }
+  .card:hover .more { display: flex; }
+  .card .more:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .card .kids {
+    position: absolute; right: 8px; bottom: 6px; font-size: 10px; color: var(--faint);
+  }
+
+  .pop {
+    position: fixed; z-index: 20; width: 320px; max-height: 82vh; overflow: auto;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: var(--pop-shadow); padding: 14px;
+  }
+  .pop[hidden] { display: none; }
+  .pop .head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .pop .head .ico { color: var(--type-color); display: flex; }
+  .pop .head .ty { font-size: 12px; color: var(--sub); }
+  .pop .head .x { margin-left: auto; border: 0; background: none; cursor: pointer; color: var(--faint); font-size: 16px; padding: 0 4px; }
+  .pop label { display: block; font-size: 11px; color: var(--sub); margin: 10px 0 3px; }
+  .pop input, .pop textarea, .pop select { width: 100%; }
+  .pop textarea { resize: vertical; min-height: 46px; }
+  .pop .ro { font-size: 12px; color: var(--sub); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+  .pop .status { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .pop .why { font-size: 12px; color: var(--sub); margin: 2px 0 0; }
+  .pop .links { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pop .links button {
+    border: 1px solid var(--line); border-radius: 999px; background: none;
+    padding: 1px 8px; font-size: 12px; cursor: pointer; color: var(--accent);
+  }
+  .pop .foot { display: flex; gap: 8px; margin-top: 14px; }
+  .pop .foot .spacer { margin-left: auto; }
+  .pop .types { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pop .types button {
+    display: flex; align-items: center; gap: 6px; padding: 7px 8px;
+    border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; text-align: left;
+  }
+  .pop .types button[aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .pop .types .ico { color: var(--type-color); display: flex; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40;
+    padding: 8px 14px; border-radius: 8px; background: #1b1d21; color: #fff;
+    box-shadow: var(--pop-shadow); max-width: 70vw;
+  }
+  #toast[hidden] { display: none; }
+  #toast.err { background: var(--bad); }
+
+  #status {
+    position: fixed; left: 12px; bottom: 12px; z-index: 10; font-size: 12px; color: var(--sub);
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px;
+    cursor: pointer; box-shadow: var(--shadow);
+  }
+  #status b { font-weight: 500; color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">思谱</h1>
+  <span class="meta" id="meta"></span>
+  <span class="chips" id="chips"></span>
+  <span class="spacer"></span>
+  <input type="search" id="q" placeholder="搜名称 / id / 描述 / refs">
+  <button class="btn" id="expand">展开全部</button>
+  <button class="btn" id="fold">折叠到页面</button>
+  <button class="btn" id="fit">适应窗口</button>
+  <span class="zoom" id="zoom">100%</span>
+</header>
+<div id="stage">
+  <div id="world">
+    <svg id="edges" width="10" height="10"></svg>
+    <div id="cards"></div>
+  </div>
+</div>
+<div class="pop" id="pop" hidden></div>
+<div class="pop" id="addpop" hidden></div>
+<div id="status"></div>
+<div id="toast" hidden></div>
+
+<script>
+const CARD_W = 216, CARD_H = 58, GAP_X = 76, GAP_Y = 18;
+const STATUSES = ["全部", "待核对", "冲突", "未绑定", "已核对"];
+const ICONS = {
+  product: '<rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M2.5 6h11"/>',
+  page: '<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/><path d="M2.5 6.5h11"/>',
+  overlay: '<rect x="2.5" y="5.5" width="8" height="7" rx="1.5"/><path d="M5.5 3.5h8v7"/>',
+  region: '<rect x="2.5" y="2.5" width="11" height="11" rx="1.5" stroke-dasharray="2 2"/>',
+  element: '<path d="M4 2.5v9l2.4-2.1 1.6 3.5 1.4-.6-1.6-3.4H11z"/>',
+  capability: '<rect x="4.5" y="4.5" width="7" height="7" rx="1"/><path d="M6.5 2.5v2M9.5 2.5v2M6.5 11.5v2M9.5 11.5v2M2.5 6.5h2M2.5 9.5h2M11.5 6.5h2M11.5 9.5h2"/>',
+  event: '<path d="M9 2L4 9h3.5L7 14l5-7H8.5z"/>',
+  constraint: '<path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z"/>',
+};
+const icon = t => `<svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none"
+  stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${ICONS[t] || ICONS.region}</svg>`;
+const typeColor = t => `var(--t-${t}, var(--idle))`;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let doc = null, flat = [], byId = new Map(), parentOf = new Map();
+let collapsed = new Set(), selected = null, filter = "全部", query = "";
+let view = { x: 40, y: 40, s: 1 };
+
+function reindex() {
+  flat = []; byId = new Map(); parentOf = new Map();
+  const walk = (n, parent) => {
+    flat.push(n); byId.set(n.id, n); if (parent) parentOf.set(n.id, parent.id);
+    n.children.forEach(c => walk(c, n));
+  };
+  doc.roots.forEach(r => walk(r, null));
+}
+function foldToPages() { collapsed = new Set(flat.filter(n => n.type !== "product").map(n => n.id)); }
+
+function matches(n) {
+  if (filter !== "全部" && n.status !== filter) return false;
+  if (!query) return true;
+  return [n.name, n.id, n.desc, n.fields.refs, n.type].join(" ").toLowerCase().includes(query);
+}
+function keepSet() {
+  if (filter === "全部" && !query) return null;
+  const keep = new Set();
+  const walk = (n, inside) => {
+    const hit = matches(n), show = inside || hit;
+    let any = false;
+    n.children.forEach(c => { if (walk(c, show)) any = true; });
+    if (show || any) { keep.add(n.id); return true; }
+    return false;
+  };
+  doc.roots.forEach(r => walk(r, false));
+  return keep;
+}
+
+function layout() {
+  const keep = keepSet(), out = [];
+  let cursor = 0;
+  const place = (n, depth) => {
+    const kids = (collapsed.has(n.id) || (keep && !keep.has(n.id))) ? [] : n.children;
+    const e = { n, depth, x: depth * (CARD_W + GAP_X), y: 0, top: 0, bottom: 0, parent: parentOf.get(n.id) };
+    if (!kids.length) {
+      e.top = cursor; e.y = cursor; cursor += CARD_H; e.bottom = cursor; cursor += GAP_Y;
+    } else {
+      let first = null, last = null;
+      kids.forEach(k => { const c = place(k, depth + 1); if (!first) first = c; last = c; });
+      e.top = first.top; e.bottom = last.bottom; e.y = (e.top + e.bottom) / 2 - CARD_H / 2;
+    }
+    out.push(e);
+    return e;
+  };
+  doc.roots.forEach(r => { if (!keep || keep.has(r.id)) place(r, 0); });
+  return out;
+}
+
+function render() {
+  const entries = layout(), pos = new Map(entries.map(e => [e.n.id, e]));
+  const keep = keepSet();
+  $("cards").innerHTML = entries.map(e => {
+    const n = e.n;
+    const dim = keep && !matches(n) ? " dim" : "";
+    const kids = n.children.length;
+    return `<div class="card${n.id === selected ? " sel" : ""}${dim} st-${n.status}" data-id="${esc(n.id)}"
+      style="left:${e.x}px;top:${e.y}px;--type-color:${typeColor(n.type)}">
+      <div class="top">${icon(n.type)}<span class="name">${esc(n.name)}</span></div>
+      <div class="bot"><span class="ty">${esc(doc.types[n.type]?.label || n.type)}</span>
+        <span class="dot" title="${esc(n.status)}"></span>
+        <span class="id">#${esc(n.id)}</span></div>
+      ${kids ? `<span class="kids">${kids}</span>` : ""}
+      <button class="more" data-add="${esc(n.id)}" title="在这个节点下新增">+</button>
+    </div>`;
+  }).join("");
+
+  const paths = entries.filter(e => e.parent && pos.has(e.parent)).map(e => {
+    const p = pos.get(e.parent);
+    const x1 = p.x + CARD_W, y1 = p.y + CARD_H / 2, x2 = e.x, y2 = e.y + CARD_H / 2;
+    const mx = (x1 + x2) / 2;
+    const hot = e.n.id === selected || e.parent === selected ? " hot" : "";
+    return `<path class="${hot}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+  }).join("");
+  $("edges").innerHTML = paths;
+  applyView();
+  renderChips();
+}
+
+function applyView() {
+  $("world").style.transform = `translate(${view.x}px,${view.y}px) scale(${view.s})`;
+  $("zoom").textContent = Math.round(view.s * 100) + "%";
+}
+
+function renderChips() {
+  const counts = { "全部": flat.length };
+  flat.forEach(n => { counts[n.status] = (counts[n.status] || 0) + 1; });
+  $("chips").innerHTML = STATUSES.map(s => `<button class="chip st-${s}" data-status="${s}"
+    aria-pressed="${s === filter}">${s === "全部" ? "" : '<span class="dot"></span>'}${s}
+    <span class="n">${counts[s] || 0}</span></button>`).join("");
+  const p = doc.pending || {};
+  const bits = [`<b>${doc.total}</b> 个节点`];
+  if (!p.error) {
+    if (p.behind != null) bits.push(`落后 <b>${p.behind}</b> 个提交`);
+    if ((p.uncovered || []).length) bits.push(`未覆盖改动 <b>${p.uncovered.length}</b>`);
+  }
+  bits.push(doc.errors.length ? `<b style="color:var(--bad)">${doc.errors.length}</b> 个错误` : "零错误");
+  if (doc.warnings.length) bits.push(`${doc.warnings.length} 个提示`);
+  $("status").innerHTML = bits.join(" · ");
+}
+
+/* ---------- 浮窗 ---------- */
+function placePop(el, x, y) {
+  el.hidden = false;
+  const w = el.offsetWidth, h = el.offsetHeight;
+  let left = x + 18, top = y - 16;
+  if (left + w > innerWidth - 8) left = x - w - 18;
+  if (left < 8) left = 8;
+  if (top + h > innerHeight - 8) top = innerHeight - h - 8;
+  if (top < 8) top = 8;
+  el.style.left = left + "px"; el.style.top = top + "px";
+}
+
+function fieldInputs(n) {
+  const own = doc.types[n.type]?.fields || [];
+  const editable = [...own, "refs"];
+  return editable.map(k => {
+    const v = n.fields[k] || "";
+    const long = k === "refs" || k === "scope" || k === "stack";
+    return `<label>${k}</label>${long
+      ? `<textarea data-f="${k}">${esc(v)}</textarea>`
+      : `<input data-f="${k}" value="${esc(v)}">`}`;
+  }).join("");
+}
+
+function openPop(id, x, y) {
+  const n = byId.get(id); if (!n) return;
+  selected = id; $("addpop").hidden = true; render();
+  const parents = flat.filter(m => m.id !== id && !isDescendant(m.id, id));
+  const out = (n.links || []).map(t => byId.get(t)).filter(Boolean);
+  const back = doc.backlinks[id] || [];
+  const ro = ["verified", "verified_by"].filter(k => n.fields[k])
+    .map(k => `<label>${k}（工具写入）</label><div class="ro">${esc(n.fields[k])}</div>`).join("");
+  $("pop").style.setProperty("--type-color", typeColor(n.type));
+  $("pop").innerHTML = `
+    <div class="head">${icon(n.type)}<span class="ty">${esc(doc.types[n.type]?.label || n.type)}</span>
+      <span class="status st-${n.status}" style="margin-left:6px"><span class="dot"></span>${n.status}</span>
+      <button class="x" data-close>×</button></div>
+    <label>名称</label><input data-k="name" value="${esc(n.name)}">
+    <label>id</label><div class="ro">#${esc(n.id)}</div>
+    <label>状态原因</label><div class="why">${esc(n.reason)}</div>
+    <label>类型</label><select data-k="type">${Object.keys(doc.types).map(t =>
+      `<option value="${t}" ${t === n.type ? "selected" : ""}>${esc(doc.types[t].label)}（${t}）</option>`).join("")}</select>
+    <label>描述</label><textarea data-k="desc">${esc(n.desc || "")}</textarea>
+    ${fieldInputs(n)}${ro}
+    <label>父节点（位置）</label><select data-k="parent">${parents.map(m =>
+      `<option value="${esc(m.id)}" ${m.id === parentOf.get(id) ? "selected" : ""}>${esc(m.name)} · #${esc(m.id)}</option>`).join("")}</select>
+    <label>引用了</label>${out.length
+      ? `<div class="links">${out.map(t => `<button data-goto="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>`
+      : `<div class="why">没有引用其他节点</div>`}
+    <label>被引用</label>${back.length
+      ? `<div class="links">${back.map(t => `<button data-goto="${esc(t.id)}">${esc(t.name)}</button>`).join("")}</div>`
+      : `<div class="why">没有被任何节点引用</div>`}
+    <label>位置</label><div class="ro">${esc(n.file)}:${n.line}</div>
+    <div class="foot"><button class="btn danger" data-del>删除</button>
+      <span class="spacer"></span><button class="btn" data-close>关闭</button>
+      <button class="btn primary" data-save>保存</button></div>`;
+  placePop($("pop"), x, y);
+}
+function isDescendant(id, ancestor) {
+  let cur = id;
+  while (cur) { if (cur === ancestor) return true; cur = parentOf.get(cur); }
+  return false;
+}
+function closePop() { $("pop").hidden = true; $("addpop").hidden = true; selected = null; render(); }
+
+function openAdd(parentId, x, y) {
+  const p = byId.get(parentId); if (!p) return;
+  const allowed = (doc.types[p.type]?.children || []).filter(t => doc.types[t]);
+  let pick = allowed[0];
+  const draw = () => {
+    $("addpop").innerHTML = `
+      <div class="head"><span class="ty">在「${esc(p.name)}」下新增</span><button class="x" data-close>×</button></div>
+      <label>类型</label><div class="types">${allowed.map(t => `
+        <button data-pick="${t}" aria-pressed="${t === pick}" style="--type-color:${typeColor(t)}">
+          ${icon(t)}<span>${esc(doc.types[t].label)}</span></button>`).join("")}</div>
+      <label>名称</label><input data-k="name" placeholder="例如：设置页 · 主题色" autofocus>
+      <div class="foot"><span class="spacer"></span><button class="btn" data-close>取消</button>
+        <button class="btn primary" data-create>创建</button></div>`;
+  };
+  draw();
+  $("addpop").dataset.parent = parentId;
+  $("addpop").onclick = e => {
+    const b = e.target.closest("[data-pick]");
+    if (b) { pick = b.dataset.pick; draw(); return; }
+    if (e.target.closest("[data-create]")) {
+      const name = $("addpop").querySelector('[data-k="name"]').value.trim();
+      if (!name) { toast("先写个名称", true); return; }
+      write("/api/add", { type: pick, name, under: parentId }, id => { focusNode(id); openPop(id, innerWidth / 2, 120); });
+      return;
+    }
+    if (e.target.closest("[data-close]")) closePop();
+  };
+  placePop($("addpop"), x, y);
+  $("addpop").querySelector('[data-k="name"]').focus();
+}
+
+function savePop() {
+  const n = byId.get(selected), pop = $("pop");
+  const val = k => pop.querySelector(`[data-k="${k}"]`)?.value;
+  const set = {}, unset = [];
+  pop.querySelectorAll("[data-f]").forEach(el => {
+    const k = el.dataset.f, v = el.value.trim();
+    if (v) { if (v !== (n.fields[k] || "")) set[k] = v; }
+    else if (n.fields[k]) unset.push(k);
+  });
+  const parent = val("parent");
+  const body = { id: n.id, name: val("name").trim() || n.name, type: val("type"), desc: val("desc").trim(), set_fields: set, unset_fields: unset };
+  write("/api/update", body, () => {
+    if (parent && parent !== parentOf.get(n.id)) write("/api/move", { id: n.id, under: parent }, () => toast("已保存"));
+    else toast("已保存");
+  });
+}
+
+function write(path, body, done) {
+  fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    .then(({ ok, d }) => {
+      if (!ok) { toast(d.error || "写入被拒绝", true); return; }
+      doc = d; reindex(); render();
+      done && done(d.result?.id);
+    })
+    .catch(e => toast(String(e), true));
+}
+
+let toastTimer = null;
+function toast(msg, isErr) {
+  const t = $("toast"); t.textContent = msg; t.className = isErr ? "err" : ""; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+}
+
+function focusNode(id) {
+  const el = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  if (!el) return;
+  const x = parseFloat(el.style.left), y = parseFloat(el.style.top);
+  view.x = innerWidth / 2 - (x + CARD_W / 2) * view.s;
+  view.y = innerHeight / 2 - (y + CARD_H / 2) * view.s;
+  selected = id; render();
+}
+function fit() {
+  const cards = [...document.querySelectorAll(".card")];
+  if (!cards.length) return;
+  const xs = cards.map(c => parseFloat(c.style.left)), ys = cards.map(c => parseFloat(c.style.top));
+  const minX = Math.min(...xs), maxX = Math.max(...xs) + CARD_W, minY = Math.min(...ys), maxY = Math.max(...ys) + CARD_H;
+  const w = $("stage").clientWidth, h = $("stage").clientHeight;
+  view.s = Math.min(1.2, Math.max(0.35, Math.min((w - 80) / (maxX - minX), (h - 80) / (maxY - minY))));
+  view.x = (w - (maxX - minX) * view.s) / 2 - minX * view.s;
+  view.y = (h - (maxY - minY) * view.s) / 2 - minY * view.s;
+  applyView();
+}
+// 默认视图：只保证宽度放得下、顶部对齐，字不被缩得太小；想一眼看全用「适应窗口」。
+function home() {
+  const cards = [...document.querySelectorAll(".card")];
+  if (!cards.length) return;
+  const xs = cards.map(c => parseFloat(c.style.left)), ys = cards.map(c => parseFloat(c.style.top));
+  const minX = Math.min(...xs), maxX = Math.max(...xs) + CARD_W, minY = Math.min(...ys);
+  const w = $("stage").clientWidth;
+  view.s = Math.min(1, Math.max(0.7, (w - 80) / (maxX - minX)));
+  view.x = 40 - minX * view.s;
+  view.y = 40 - minY * view.s;
+  applyView();
+}
+
+/* ---------- 交互 ---------- */
+$("cards").addEventListener("click", e => {
+  const add = e.target.closest("[data-add]");
+  if (add) { openAdd(add.dataset.add, e.clientX, e.clientY); return; }
+  const card = e.target.closest(".card");
+  if (card && !drag.moved) openPop(card.dataset.id, e.clientX, e.clientY);
+});
+$("pop").addEventListener("click", e => {
+  if (e.target.closest("[data-close]")) return closePop();
+  const g = e.target.closest("[data-goto]");
+  if (g) { closePop(); focusNode(g.dataset.goto); return; }
+  if (e.target.closest("[data-save]")) return savePop();
+  if (e.target.closest("[data-del]")) {
+    if (!confirm(`删除 #${selected} 及其子树？`)) return;
+    write("/api/remove", { id: selected }, () => { closePop(); toast("已删除"); });
+  }
+});
+$("chips").addEventListener("click", e => {
+  const b = e.target.closest("[data-status]"); if (!b) return;
+  filter = b.dataset.status; render();
+});
+$("q").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); render(); });
+$("expand").addEventListener("click", () => { collapsed = new Set(); render(); home(); });
+$("fold").addEventListener("click", () => { foldToPages(); render(); home(); });
+$("fit").addEventListener("click", fit);
+$("status").addEventListener("click", () => {
+  const items = [...doc.errors.map(i => ["错误", i]), ...doc.warnings.map(i => ["提示", i])];
+  toast(items.length ? items.slice(0, 4).map(([k, i]) => `${k} ${i.file}:${i.line} ${i.message}`).join(" ｜ ") : "零错误，零提示");
+});
+addEventListener("keydown", e => { if (e.key === "Escape") closePop(); });
+
+const stage = $("stage");
+const drag = { moved: false };
+stage.addEventListener("mousedown", e => {
+  if (e.target.closest(".card")) return;
+  const start = { x: e.clientX - view.x, y: e.clientY - view.y };
+  stage.classList.add("panning");
+  const move = ev => { view.x = ev.clientX - start.x; view.y = ev.clientY - start.y; applyView(); };
+  const up = () => { stage.classList.remove("panning"); removeEventListener("mousemove", move); removeEventListener("mouseup", up); };
+  addEventListener("mousemove", move); addEventListener("mouseup", up);
+  if (e.target === stage) closePop();
+});
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  const k = e.deltaY < 0 ? 1.1 : 1 / 1.1, s = Math.min(2, Math.max(0.3, view.s * k));
+  const r = stage.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  view.x = mx - (mx - view.x) * (s / view.s); view.y = my - (my - view.y) * (s / view.s); view.s = s;
+  applyView();
+}, { passive: false });
+
+/* 拖动卡片改位置：拖到另一个卡片上 = 挂到它下面；拖到上下沿 = 插到它前后 */
+let dragging = null;
+$("cards").addEventListener("mousedown", e => {
+  const card = e.target.closest(".card");
+  if (!card || e.target.closest("[data-add]")) return;
+  const id = card.dataset.id, sx = e.clientX, sy = e.clientY;
+  drag.moved = false;
+  const move = ev => {
+    if (!dragging && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 5) { dragging = id; card.style.opacity = .5; }
+    if (!dragging) return;
+    drag.moved = true;
+    document.querySelectorAll(".card.drop").forEach(c => c.classList.remove("drop"));
+    const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".card");
+    if (over && over.dataset.id !== id) over.classList.add("drop");
+  };
+  const up = ev => {
+    removeEventListener("mousemove", move); removeEventListener("mouseup", up);
+    document.querySelectorAll(".card.drop").forEach(c => c.classList.remove("drop"));
+    card.style.opacity = "";
+    const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest(".card");
+    const src = dragging; dragging = null;
+    if (!src || !target || target.dataset.id === src) { drag.moved = false; return; }
+    const tid = target.dataset.id, r = target.getBoundingClientRect();
+    const ratio = (ev.clientY - r.top) / r.height;
+    const tp = parentOf.get(tid);
+    if (ratio < 0.28) write("/api/move", { id: src, under: tp, before: tid }, () => toast("已移动"));
+    else if (ratio > 0.72) write("/api/move", { id: src, under: tp, after: tid }, () => toast("已移动"));
+    else write("/api/move", { id: src, under: tid }, () => toast("已移动"));
+    setTimeout(() => { drag.moved = false; }, 0);
+  };
+  addEventListener("mousemove", move); addEventListener("mouseup", up);
+});
+
+fetch("/api/doc").then(r => r.json()).then(d => {
+  doc = d; reindex(); foldToPages();
+  const root = doc.roots[0];
+  $("title").textContent = root ? root.name : "思谱";
+  $("meta").textContent = root ? [root.fields.kind, root.fields.stack].filter(Boolean).join(" · ") : "";
+  render(); home();
+});
+</script>
+</body>
+</html>
